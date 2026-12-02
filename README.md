@@ -66,3 +66,17 @@ A interface usa mensagens orientadas ao usuário para credenciais inválidas, bl
 
 Não confunda acesso ao console Firebase com acesso ao aplicativo: a conta que administra o projeto precisa de permissão no projeto Google Cloud; a conta que usa o CloudBilling precisa estar em `admins`. Uma conta pode ter apenas um desses acessos.
 
+
+
+## Nexora — gestão empresarial Konoha Soluções
+
+Acesse `comercial.html` pelo menu Gestão comercial. O painel original e seus documentos permanecem intactos. As novas coleções são separadas: nexoraClients, nexoraSystems, nexoraContracts, nexoraInvoices e nexoraExpenses. A publicação exige atualizar as regras: `firebase deploy --only hosting,firestore:rules` (projeto cloudservicepayment). No GitHub Pages, publicar os arquivos da raiz não atualiza as regras do Firestore.
+
+### Uso
+1. Cadastre o cliente e o sistema; cadastre o contrato com preço em reais, vigência, dia de vencimento e serviços.
+2. Em Cobranças, selecione a competência e clique em Gerar mensalidades. O ID determinístico e a transação evitam duplicação, inclusive de faturas canceladas. Meses parcialmente cobertos geram o valor integral; ajuste a fatura pendente se necessário conforme contrato. O vencimento é limitado ao último dia do mês.
+3. Faturas avulsas e recorrentes podem receber link HTTPS de pagamento emitido externamente. O Nexora não cria Pix/boleto nem processa pagamentos. Sem link, a fatura não oferece botão de pagamento. Confirme a baixa manual apenas após verificar o recebimento. Estornar baixa não devolve dinheiro.
+4. Financeiro: lance despesas reais. Os custos antigos de infraestrutura aparecem como estimativa separada para não contar despesas duas vezes. O saldo registrado não é lucro contábil.
+5. Portal: crie/identifique a conta do cliente no Firebase Authentication e copie o UID para o cadastro do cliente. Um usuário pode ter mais de uma empresa vinculada. Remova o UID para revogar o acesso. O cliente consulta apenas seus registros; regras não permitem escrita nem acesso a custos internos. Teste com dois usuários distintos antes de compartilhar o portal. Não use links de contrato públicos para documentos sigilosos.
+6. A fatura impressa é um documento comercial, não boleto registrado, nota fiscal ou comprovante bancário. Nenhuma integração financeira ou módulo de suporte foi adicionado.
+7. A página comercial usa leitura do servidor ao entrar e após operações; use Atualizar para obter mudanças externas. Validação de regras e testes em emulador/produção são necessários antes de liberar clientes reais.

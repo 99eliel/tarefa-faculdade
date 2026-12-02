@@ -5,12 +5,34 @@ service cloud.firestore {
       return request.auth != null &&
         exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
+    function ownsClient(id) {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/nexoraClients/$(id)).data.uid == request.auth.uid;
+    }
     match /admins/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;
     }
     match /containers/{id} {
       allow read, create, update, delete: if admin();
+    }
+    match /nexoraClients/{id} {
+      allow read: if admin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow create, update: if admin();
+    }
+    match /nexoraSystems/{id} {
+      allow read, create, update: if admin();
+    }
+    match /nexoraContracts/{id} {
+      allow read: if admin() || ownsClient(resource.data.clientId);
+      allow create, update: if admin();
+    }
+    match /nexoraInvoices/{id} {
+      allow read: if admin() || ownsClient(resource.data.clientId);
+      allow create, update: if admin();
+    }
+    match /nexoraExpenses/{id} {
+      allow read, create, update: if admin();
     }
     match /{document=**} {
       allow read, write: if false;
