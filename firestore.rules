@@ -16,6 +16,10 @@ service cloud.firestore {
     match /containers/{id} {
       allow read, create, update, delete: if admin();
     }
+    match /nexoraContainerReceipts/{id} {
+      allow read, create: if admin();
+      allow update, delete: if false;
+    }
     match /nexoraClients/{id} {
       allow read: if admin() || (request.auth != null && resource.data.uid == request.auth.uid);
       allow create, update: if admin();
