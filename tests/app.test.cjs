@@ -18,7 +18,7 @@ function setup(options={}){
     }
     return nodes.get(id);
   };
-  const fields=Object.fromEntries(Object.entries({name:'API',image:'node:22',status:'active',description:'Teste',cpu:'1',ram:'2',disk:'10',price:'100'}).map(([key,value])=>[key,{value}]));
+  const fields=Object.fromEntries(Object.entries({name:'API',image:'node:22',status:'active',description:'Teste',services:'',cpu:'1',ram:'2',disk:'10',price:'100'}).map(([key,value])=>[key,{value}]));
   node('containerForm').elements={namedItem:key=>fields[key]};
   const context={console:{warn(){}},Intl,setTimeout:()=>0,clearTimeout(){},crypto:{randomUUID:()=>String(calls.upload+1)},
     document:{getElementById:node,querySelectorAll:()=>[]},confirm:()=>true,
@@ -67,7 +67,7 @@ test('malformed records are omitted with a visible warning and preserved input',
   assert.deepEqual(invalid.price,{toString:'invalid',valueOf:'invalid'});
 });
 test('validation rejects out-of-range, nonfinite and invalid status before writes',async()=>{
-  for(const [key,value] of [['cpu','129'],['ram','0'],['disk','-1'],['price','Infinity'],['status','unknown'],['name',' '],['image','x'.repeat(101)]]){
+  for(const [key,value] of [['cpu','129'],['ram','0'],['disk','-1'],['status','unknown'],['name',' '],['image','x'.repeat(101)]]){
     const h=setup();h.fields[key].value=value;await h.submit();assert.equal(h.calls.create,0,key);assert.ok(h.node('formError').textContent,key);
   }
 });
@@ -161,4 +161,24 @@ test('retry with an already authenticated account verifies access again',async()
   await h.node('googleLogin').handlers.click();assert.match(h.node('loginError').textContent,/verificar seu acesso/);
   h.options.readFails=false;await h.node('googleLogin').handlers.click();
   assert.equal(h.node('appScreen').classList.contains('hidden'),false);assert.equal(h.node('loginError').textContent,'');assert.equal(h.node('loginButton').disabled,false);
+});
+
+test('legacy costs migrate to editable rows without changing monthly total',()=>{
+ const h=setup();h.context.record={name:'Koleni',image:'',status:'active',description:'',services:'',cpu:8,ram:16,disk:256,price:450,cpuCost:100,ramCost:100,diskCost:100,extraCost:150};
+ h.run('openModal(readContainer({id:"old",data:()=>record}))');
+ assert.equal(h.run('draftCosts.length'),4);assert.equal(h.fields.price.value,'450.00');
+ assert.equal(h.run('costTotal(parseDraftCosts(draftCosts))'),45000);
+});
+test('custom item list persists exact cents and reports descriptions',async()=>{
+ const h=setup();h.run('draftCosts=[{name:"Manutenção",description:"Correções e melhorias",amount:"149.99"},{name:"Banco de dados",description:"Monitoramento",amount:"0.01"}];recalculatePrice()');
+ await h.submit();const r=h.records.get('container-1');assert.equal(r.price,150);assert.equal(r.costItems[0].amountCents,14999);assert.equal(r.costItems[1].amountCents,1);
+ h.context.record=r;h.run('items=[readContainer({id:"new",data:()=>record})];render()');assert.match(h.node('reportDetails').innerHTML,/Correções e melhorias/);assert.match(h.node('reportDetails').innerHTML,/Banco de dados/);
+});
+test('invalid dynamic costs cannot be saved',async()=>{
+ for(const amount of ['Infinity','-1','0.001','']){const h=setup();h.context.badAmount=amount;h.run('draftCosts=[{name:"Serviço",description:"",amount:badAmount}]');await h.submit();assert.equal(h.calls.create,0);assert.match(h.node('formError').textContent,/serviço/)}
+});
+test('new cost list overrides preserved legacy columns and rejects inconsistent totals',()=>{
+ const h=setup();h.context.record={name:'API',image:'',description:'',services:'',status:'active',cpu:1,ram:2,disk:10,price:150,cpuCost:100,ramCost:100,diskCost:100,extraCost:150,costItems:[{name:'Suporte',description:'Correções',amountCents:15000}]};
+ assert.equal(h.run('readContainer({id:"new",data:()=>record}).price'),150);assert.equal(h.run('containerCosts(readContainer({id:"new",data:()=>record}))[0].name'),'Suporte');
+ h.context.record.price=151;assert.equal(h.run('readContainer({id:"new",data:()=>record})'),null);
 });
