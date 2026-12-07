@@ -342,12 +342,11 @@ function generatePrintableReport(c){
  '@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#202124;margin:0;background:#fff;font-size:11pt}header{border-top:6px solid #00A9D5;padding:23px 0 16px;display:flex;justify-content:space-between;align-items:center}.brand{display:flex;align-items:center;gap:13px;font-weight:800;color:#1a73e8;font-size:20pt}.brand svg{flex-shrink:0}.mini-line{height:4px;display:flex;margin:0 0 18px;overflow:hidden;border-radius:9px}.mini-line span{flex:1}.date{font-size:9pt;color:#5f6368}.subtitle{color:#5f6368;letter-spacing:1.2px;font-size:9pt;margin-top:6px}h1{font-size:22pt;margin:15px 0 8px}h2{font-size:12pt;color:#202124;border-bottom:1px solid #e0e3e7;padding-bottom:9px;margin-top:27px}.card{background:#f5f8ff;border-radius:12px;padding:20px;margin:18px 0}.value{font-size:22pt;color:#1a73e8;font-weight:800;margin-top:10px}.chips{display:flex;gap:10px;flex-wrap:wrap}.chip{background:#f1f5fc;border-radius:7px;padding:12px 16px;min-width:110px}.chip b{display:block;margin-top:5px}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #ebeff5;padding:12px 8px}.right{text-align:right;font-weight:700}.total td{background:#e8f0fe;color:#174ea6;font-size:13pt;font-weight:800}li{padding:5px 0;line-height:1.5}.description{line-height:1.65;white-space:pre-wrap}footer{margin-top:35px;border-top:1px solid #dce3ee;padding-top:10px;color:#8692a7;font-size:9pt}.actions{text-align:right;margin:10px 0 20px}.actions button{background:#1a73e8;border:0;border-radius:9px;color:#fff;padding:12px 20px;font-size:12pt;cursor:pointer}@media print{.actions{display:none}section,table,tr{break-inside:avoid}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'+
  '</style></head><body><div class="actions"><button onclick="window.print()">Salvar como PDF / Imprimir</button></div><header><div><div class="brand">'+logo+'<div>Nexora<div class="subtitle">RELATÓRIO INDIVIDUAL DE SERVIÇOS</div></div></div></div><div class="date">Emissão: '+esc(stamp)+'</div></header>'+
  '<div class="mini-line"><span style="background:#00A9D5"></span><span style="background:#0B1F3B"></span><span style="background:#00E5C7"></span><span style="background:#0688BD"></span></div><div class="card"><div>CONTÊINER</div><h1>'+esc(c.name)+'</h1><div class="date">'+esc(c.image||'Tecnologia não informada')+' · '+(c.status==='active'?'Ativo':'Pausado')+'</div><div class="value">'+money(c.price)+' / mês</div></div>'+
- '<h2>Configuração técnica</h2><div class="chips"><div class="chip">Processamento<b>'+esc(c.cpu)+' vCPU</b></div><div class="chip">Memória RAM<b>'+esc(c.ram)+' GB</b></div><div class="chip">Armazenamento<b>'+esc(c.disk)+' GB</b></div></div>'+
  '<h2>Serviços e composição do valor mensal</h2><table>'+details+'<tr class="total"><td>Total mensal</td><td class="right">'+money(c.price)+'</td></tr></table>'+
  '<h2>Finalidade</h2><div class="description">'+esc(c.description||'Não informada')+'</div>'+
  '<h2>Serviços e funcionalidades</h2>'+(services.length?'<ul>'+services.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul>':'<p>Não informados.</p>')+
  (c.pdfName?'<h2>Documentação relacionada</h2><p>'+esc(c.pdfName)+'</p>':'')+
- '<footer>Nexora · Relatório de recursos e custos</footer></body></html>';
+ '<footer>Nexora · Relatório de serviços</footer></body></html>';
  win.document.open();win.document.write(html);win.document.close();win.focus();
 }
 function generateContainerReport(c){
@@ -357,7 +356,7 @@ function generateContainerReport(c){
   const blue=[0,142,190],ink=[32,33,36],gray=[95,99,104],light=[244,247,252];
   const txt=(value,x,yy,size=10,color=ink,style='normal')=>{pdf.setFont('helvetica',style);pdf.setFontSize(size);pdf.setTextColor(...color);pdf.text(String(value),x,yy)};
   const line=(yy)=>{pdf.setDrawColor(224,227,231);pdf.line(margin,yy,W-margin,yy)};
-  const newPage=()=>{pdf.addPage();y=23;txt('NEXORA  /  RELATÓRIO DE CUSTOS',margin,13,9,blue,'bold');line(17)};
+  const newPage=()=>{pdf.addPage();y=23;txt('NEXORA  /  RELATÓRIO DE SERVIÇOS',margin,13,9,blue,'bold');line(17)};
   const ensure=(needed)=>{if(y+needed>275)newPage()};
   const section=(heading)=>{ensure(19);y+=9;txt(heading,margin,y,12,ink,'bold');y+=6;line(y);y+=6};
   const wrapped=(value,x,width,size=10,color=gray)=>{pdf.setFont('helvetica','normal');pdf.setFontSize(size);const lines=pdf.splitTextToSize(String(value||'Não informado'),width);for(const l of lines){ensure(6);txt(l,x,y,size,color);y+=5.5}};
@@ -365,7 +364,7 @@ function generateContainerReport(c){
   pdf.setFillColor(66,133,244);pdf.rect(0,0,W*.28,4,'F');pdf.setFillColor(234,67,53);pdf.rect(W*.28,0,W*.23,4,'F');pdf.setFillColor(251,188,5);pdf.rect(W*.51,0,W*.24,4,'F');pdf.setFillColor(52,168,83);pdf.rect(W*.75,0,W*.25,4,'F');
   pdf.setFillColor(66,133,244);pdf.roundedRect(margin,12,19,17,4,4,'F');pdf.setDrawColor(0,229,199);pdf.setLineWidth(2);pdf.line(margin+4.2,25,margin+4.2,16.5);pdf.line(margin+4.2,16.5,margin+14.5,25);pdf.line(margin+14.5,25,margin+14.5,16.5);pdf.setLineWidth(.2);
   txt('NEXORA',margin+24,20,17,blue,'bold');
-  txt('RELATÓRIO INDIVIDUAL DE SERVIÇOS E RECURSOS',margin+24,28,8,gray,'bold');
+  txt('RELATÓRIO INDIVIDUAL DE SERVIÇOS',margin+24,28,8,gray,'bold');
   pdf.setFillColor(...light);pdf.roundedRect(margin,38,usable,27,3,3,'F');
   txt(c.name,margin+6,48,15,ink,'bold');
   txt('Custo mensal cadastrado',margin+6,57,9,gray);
@@ -373,11 +372,6 @@ function generateContainerReport(c){
   y=73;
   txt('Emissão: '+new Date().toLocaleDateString('pt-BR'),margin,y,9,gray);
   pdf.setFont('helvetica','normal');pdf.setFontSize(9);pdf.setTextColor(...gray);pdf.text('Status: '+(c.status==='active'?'Ativo':'Pausado'),W-margin,y,{align:'right'});
-  section('Configuração técnica');
-  row('Imagem / tecnologia',c.image||'Não informada');
-  row('Processamento',c.cpu+' vCPU');
-  row('Memória RAM',c.ram+' GB');
-  row('Armazenamento',c.disk+' GB');
   section('Serviços e composição do valor mensal');
   const costs=containerCosts(c);
   if(!costs.length)wrapped('Nenhum serviço com valor cadastrado.',margin,usable);
